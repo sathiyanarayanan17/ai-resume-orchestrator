@@ -1,0 +1,27 @@
+{
+  "name": "ResumeScreeningOrchestrator",
+  "projectVersion": "1.0.0",
+  "description": "AI Resume Screening & Hiring Workflow - UiPath Maestro BPMN Orchestration",
+  "entryPoints": [
+    {
+      "filePath": "Main.xaml",
+      "uniqueId": "resume-screening-main",
+      "input": [
+        {"name": "candidate_id", "type": "System.String"},
+        {"name": "job_id", "type": "System.String"},
+        {"name": "action", "type": "System.String"}
+      ],
+      "output": [
+        {"name": "status", "type": "System.String"},
+        {"name": "result", "type": "System.String"}
+      ]
+    }
+  ],
+  "dependencies": {
+    "UiPath.System.Activities": "23.10.4",
+    "UiPath.Mail.Activities": "1.20.3",
+    "UiPath.WebAPI.Activities": "1.17.0",
+    "UiPath.Orchestrator.Activities": "2.0.0"
+  },
+  "targetFramework": "Windows"
+}

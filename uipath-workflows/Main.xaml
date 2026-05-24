@@ -1,0 +1,74 @@
+<!-- UiPath Main.xaml - Orchestration Entry Point -->
+<!-- This is a simplified representation of the UiPath workflow -->
+<!-- Import into UiPath Studio for full visual designer experience -->
+
+<Activity mc:Ignorable="sap sap2010" x:Class="Main"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Sequence DisplayName="Resume Screening Orchestrator">
+
+    <!-- Input Arguments -->
+    <!-- in_CandidateId: String -->
+    <!-- in_JobId: String -->
+    <!-- in_Action: String (process_resume | send_email | schedule_interview) -->
+
+    <!-- Step 1: Route based on action -->
+    <Switch x:TypeArguments="x:String" Expression="[in_Action]" DisplayName="Route Action">
+
+      <!-- Process Resume Flow -->
+      <Case Key="process_resume">
+        <Sequence DisplayName="Process Resume">
+          <!-- Call Backend AI Analysis API -->
+          <!-- HTTP Request: POST /api/uploads/resume -->
+          <!-- Wait for AI processing completion -->
+          <!-- Check result and route accordingly -->
+        </Sequence>
+      </Case>
+
+      <!-- Send Shortlist Email -->
+      <Case Key="send_shortlist_email">
+        <Sequence DisplayName="Send Shortlist Email">
+          <!-- Get candidate details from API -->
+          <!-- HTTP Request: GET /api/candidates/{id} -->
+          <!-- Send email via SMTP/Gmail -->
+          <!-- Update workflow status -->
+        </Sequence>
+      </Case>
+
+      <!-- Send Rejection Email -->
+      <Case Key="send_rejection_email">
+        <Sequence DisplayName="Send Rejection Email">
+          <!-- Get candidate details -->
+          <!-- Send rejection notification -->
+          <!-- Update status to completed -->
+        </Sequence>
+      </Case>
+
+      <!-- Schedule Interview -->
+      <Case Key="schedule_interview">
+        <Sequence DisplayName="Schedule Interview">
+          <!-- Get candidate and HR calendar -->
+          <!-- Find available slot -->
+          <!-- Create calendar event -->
+          <!-- Send interview invite -->
+        </Sequence>
+      </Case>
+
+      <!-- Escalate to Senior HR -->
+      <Case Key="escalate">
+        <Sequence DisplayName="Escalate Case">
+          <!-- Create Action Center task for senior HR -->
+          <!-- Set priority and deadline -->
+          <!-- Notify via email -->
+        </Sequence>
+      </Case>
+
+    </Switch>
+
+    <!-- Step 2: Update workflow status via API -->
+    <!-- HTTP Request: PATCH /api/workflows/{id}/status -->
+
+  </Sequence>
+</Activity>

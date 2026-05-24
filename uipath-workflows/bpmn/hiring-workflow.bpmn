@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="Definitions_1"
+             targetNamespace="http://uipath.com/resume-orchestrator">
+
+  <process id="ResumeScreeningProcess" name="AI Resume Screening &amp; Hiring Workflow" isExecutable="true">
+
+    <!-- Start Event -->
+    <startEvent id="Start_ResumeUpload" name="Resume Uploaded">
+      <outgoing>Flow_ToStore</outgoing>
+    </startEvent>
+
+    <!-- Task: Store Resume -->
+    <serviceTask id="Task_StoreResume" name="Store Resume in Database">
+      <incoming>Flow_ToStore</incoming>
+      <outgoing>Flow_ToAI</outgoing>
+    </serviceTask>
+
+    <!-- Task: AI Processing -->
+    <serviceTask id="Task_AIAnalysis" name="AI Resume Analysis Agent">
+      <incoming>Flow_ToAI</incoming>
+      <outgoing>Flow_ToExtract</outgoing>
+    </serviceTask>
+
+    <!-- Task: Extract Profile -->
+    <serviceTask id="Task_ExtractProfile" name="Extract Candidate Profile">
+      <incoming>Flow_ToExtract</incoming>
+      <outgoing>Flow_ToEvaluate</outgoing>
+    </serviceTask>
+
+    <!-- Task: Evaluate Candidate -->
+    <serviceTask id="Task_EvaluateCandidate" name="AI Candidate Evaluation &amp; Scoring">
+      <incoming>Flow_ToEvaluate</incoming>
+      <outgoing>Flow_ToConfidenceGateway</outgoing>
+    </serviceTask>
+
+    <!-- Gateway: Confidence Check -->
+    <exclusiveGateway id="Gateway_Confidence" name="AI Confidence Check">
+      <incoming>Flow_ToConfidenceGateway</incoming>
+      <outgoing>Flow_HighConfidence</outgoing>
+      <outgoing>Flow_LowConfidence</outgoing>
+    </exclusiveGateway>
+
+    <!-- Gateway: Score-based Routing -->
+    <exclusiveGateway id="Gateway_Score" name="Score-Based Routing">
+      <incoming>Flow_HighConfidence</incoming>
+      <outgoing>Flow_HighScore</outgoing>
+      <outgoing>Flow_MediumScore</outgoing>
+      <outgoing>Flow_LowScore</outgoing>
+    </exclusiveGateway>
+
+    <!-- Human Task: HR Review -->
+    <userTask id="Task_HRReview" name="HR Manual Review &amp; Decision">
+      <incoming>Flow_LowConfidence</incoming>
+      <incoming>Flow_MediumScore</incoming>
+      <outgoing>Flow_HRDecision</outgoing>
+    </userTask>
+
+    <!-- Gateway: HR Decision -->
+    <exclusiveGateway id="Gateway_HRDecision" name="HR Decision Gateway">
+      <incoming>Flow_HRDecision</incoming>
+      <outgoing>Flow_HRApprove</outgoing>
+      <outgoing>Flow_HRReject</outgoing>
+      <outgoing>Flow_HREscalate</outgoing>
+    </exclusiveGateway>
+
+    <!-- Task: Send Shortlist Email -->
+    <serviceTask id="Task_ShortlistEmail" name="Send Shortlist Notification">
+      <incoming>Flow_HighScore</incoming>
+      <incoming>Flow_HRApprove</incoming>
+      <outgoing>Flow_ToSchedule</outgoing>
+    </serviceTask>
+
+    <!-- Task: Schedule Interview -->
+    <serviceTask id="Task_ScheduleInterview" name="Schedule Interview">
+      <incoming>Flow_ToSchedule</incoming>
+      <outgoing>Flow_ShortlistEnd</outgoing>
+    </serviceTask>
+
+    <!-- Task: Send Rejection Email -->
+    <serviceTask id="Task_RejectionEmail" name="Send Rejection Notification">
+      <incoming>Flow_LowScore</incoming>
+      <incoming>Flow_HRReject</incoming>
+      <outgoing>Flow_RejectEnd</outgoing>
+    </serviceTask>
+
+    <!-- Task: Escalation -->
+    <serviceTask id="Task_Escalate" name="Escalate to Senior HR">
+      <incoming>Flow_HREscalate</incoming>
+      <outgoing>Flow_EscalateEnd</outgoing>
+    </serviceTask>
+
+    <!-- End Events -->
+    <endEvent id="End_Shortlisted" name="Candidate Shortlisted">
+      <incoming>Flow_ShortlistEnd</incoming>
+    </endEvent>
+
+    <endEvent id="End_Rejected" name="Candidate Rejected">
+      <incoming>Flow_RejectEnd</incoming>
+    </endEvent>
+
+    <endEvent id="End_Escalated" name="Case Escalated">
+      <incoming>Flow_EscalateEnd</incoming>
+    </endEvent>
+
+    <!-- Sequence Flows -->
+    <sequenceFlow id="Flow_ToStore" sourceRef="Start_ResumeUpload" targetRef="Task_StoreResume" />
+    <sequenceFlow id="Flow_ToAI" sourceRef="Task_StoreResume" targetRef="Task_AIAnalysis" />
+    <sequenceFlow id="Flow_ToExtract" sourceRef="Task_AIAnalysis" targetRef="Task_ExtractProfile" />
+    <sequenceFlow id="Flow_ToEvaluate" sourceRef="Task_ExtractProfile" targetRef="Task_EvaluateCandidate" />
+    <sequenceFlow id="Flow_ToConfidenceGateway" sourceRef="Task_EvaluateCandidate" targetRef="Gateway_Confidence" />
+    <sequenceFlow id="Flow_HighConfidence" name="confidence >= 0.7" sourceRef="Gateway_Confidence" targetRef="Gateway_Score" />
+    <sequenceFlow id="Flow_LowConfidence" name="confidence &lt; 0.7" sourceRef="Gateway_Confidence" targetRef="Task_HRReview" />
+    <sequenceFlow id="Flow_HighScore" name="score >= 70" sourceRef="Gateway_Score" targetRef="Task_ShortlistEmail" />
+    <sequenceFlow id="Flow_MediumScore" name="30 &lt; score &lt; 70" sourceRef="Gateway_Score" targetRef="Task_HRReview" />
+    <sequenceFlow id="Flow_LowScore" name="score &lt;= 30" sourceRef="Gateway_Score" targetRef="Task_RejectionEmail" />
+    <sequenceFlow id="Flow_HRDecision" sourceRef="Task_HRReview" targetRef="Gateway_HRDecision" />
+    <sequenceFlow id="Flow_HRApprove" name="Approve" sourceRef="Gateway_HRDecision" targetRef="Task_ShortlistEmail" />
+    <sequenceFlow id="Flow_HRReject" name="Reject" sourceRef="Gateway_HRDecision" targetRef="Task_RejectionEmail" />
+    <sequenceFlow id="Flow_HREscalate" name="Escalate" sourceRef="Gateway_HRDecision" targetRef="Task_Escalate" />
+    <sequenceFlow id="Flow_ToSchedule" sourceRef="Task_ShortlistEmail" targetRef="Task_ScheduleInterview" />
+    <sequenceFlow id="Flow_ShortlistEnd" sourceRef="Task_ScheduleInterview" targetRef="End_Shortlisted" />
+    <sequenceFlow id="Flow_RejectEnd" sourceRef="Task_RejectionEmail" targetRef="End_Rejected" />
+    <sequenceFlow id="Flow_EscalateEnd" sourceRef="Task_Escalate" targetRef="End_Escalated" />
+
+  </process>
+</definitions>
